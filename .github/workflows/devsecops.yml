@@ -1,0 +1,42 @@
+name: Automatisation des tests DevSecOps
+on: push
+jobs:
+  Dependances:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+      - name: Dependances
+        run: |
+          # Contrôle du fichier requirements.txt avec Trivy (version dockerisée).
+          # --exit-code 1 : le job échoue si une vulnérabilité HIGH ou CRITICAL est trouvée.
+          docker run --rm \
+            -v "$PWD":/project \
+            aquasec/trivy:latest fs \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            /project/requirements.txt
+  Dockerfile:
+    runs-on: ubuntu-latest
+    needs: Dependances
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+      - name: Test Dockerfile
+        run: |
+          # Contrôle des mauvaises configurations du Dockerfile avec Trivy.
+          # --exit-code 1 : le job échoue si un problème HIGH ou CRITICAL est trouvé.
+          docker run --rm \
+            -v "$PWD":/project \
+            aquasec/trivy:latest config \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            /project/Dockerfile
+  Deploy:
+    runs-on: ubuntu-latest
+    needs: Dockerfile
+    steps:
+      - name: Deploy
+        run: |
+          echo "Rien à faire ici. Votre application est prête à être déployée"
